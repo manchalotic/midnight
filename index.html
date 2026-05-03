@@ -520,7 +520,7 @@
             </div>
             <div class="field">
               <label>App ID</label>
-              <input type="number" id="bot-app-id" value="1089" placeholder="1089">
+              <input type="text" id="bot-app-id" value="33amOWCWMQDnfQ2QWfujB" placeholder="33amOWCWMQDnfQ2QWfujB">
             </div>
           </div>
 
@@ -741,9 +741,7 @@
       document.getElementById('mode-demo').classList.toggle('active', mode === 'demo');
       document.getElementById('mode-real').classList.toggle('active', mode === 'real');
       
-      if (mode === 'demo') {
-        document.getElementById('bot-app-id').value = "1089";
-      }
+      document.getElementById('bot-app-id').value = "33amOWCWMQDnfQ2QWfujB";
       logToBotConsole(`Targeting account category: ${mode.toUpperCase()}`);
     }
 
@@ -800,7 +798,7 @@
     }
 
     function connectAndAuthenticate(token) {
-      const appId = document.getElementById('bot-app-id').value.trim() || "1089";
+      const appId = document.getElementById('bot-app-id').value.trim() || "33amOWCWMQDnfQ2QWfujB";
       logToBotConsole(`Connecting to Deriv Socket via App ID ${appId}...`);
       
       if (wsCrylo) wsCrylo.close();
@@ -888,7 +886,6 @@
     }
 
     function evaluateBeforePurchaseRules() {
-      // The before_purchase block executes DIGITOVER once the tick comes through
       inTradeExecution = true;
       logToBotConsole(`Executing DIGITOVER position for barrier ${botPrediction}...`);
 
