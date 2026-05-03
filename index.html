@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nexus Trader - Zuger Strategy</title>
+  <style>
+    :root {
+      --bg-main: #030712;
+      --bg-card: rgba(11, 15, 25, 0.8);
+      --bg-panel: rgba(30, 41, 59, 0.5);
+      --border-glow: rgba(56, 189, 248, 0.25);
+      --border-card: rgba(255, 255, 255, 0.05);
+      
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-landing-muted: #cbd5e1;
+      
+      --accent-blue: #38bdf8;
+      --accent-purple: #c084fc;
+      --accent-green: #34d399;
+      --accent-red: #fb7185;
+      
+      --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-stack);
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    .app-screen {
+      display: none;
+      flex-grow: 1;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .app-screen.active {
+      display: flex;
+    }
+
+    /* LANDING SCREEN */
+    #screen-landing {
+      background: linear-gradient(rgba(2, 6, 23, 0.75), rgba(2, 6, 23, 0.88));
+      background-size: cover;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .landing-hero {
+      max-width: 600px;
+      width: 100%;
+      text-align: center;
+      padding: 40px 24px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border-glow);
+      border-radius: 24px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .landing-hero h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+
+    .landing-hero h1 span {
+      background: linear-gradient(135deg, #ffffff 30%, var(--accent-blue) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .landing-hero p {
+      font-size: 1rem;
+      color: var(--text-landing-muted);
+      margin-bottom: 32px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* AUTH SCREEN */
+    .auth-bg {
+      background-color: #020617;
+      background-image: 
+        linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 25px 25px;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .auth-card {
+      max-width: 400px;
+      width: 100%;
+      background: rgba(11, 15, 25, 0.75);
+      border: 1px solid var(--border-glow);
+      border-radius: 24px;
+      padding: 36px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+    }
+
+    .auth-card h2 {
+      text-align: center;
+      margin-bottom: 6px;
+      font-weight: 800;
+      font-size: 1.75rem;
+    }
+
+    .auth-card p.subtitle {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-bottom: 28px;
+    }
+
+    .switch-mode {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .switch-mode a {
+      color: var(--accent-blue);
+      text-decoration: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 16px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+
+    /* DASHBOARD */
+    #screen-dashboard {
+      background-color: var(--bg-main);
+    }
+
+    header.dashboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 32px;
+      border-bottom: 1px solid var(--border-card);
+      background: rgba(11, 15, 25, 0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    header.dashboard-header h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-purple) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      cursor: pointer;
+    }
+
+    .nav-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-card);
+      color: var(--text-main);
+      padding: 8px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.25s ease;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .dashboard-view {
+      display: none;
+      flex-grow: 1;
+      flex-direction: column;
+      padding: 32px 16px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .dashboard-view.active {
+      display: flex;
+    }
+
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    .hub-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 20px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+
+    .hub-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.35);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.08);
+    }
+
+    .hub-icon { font-size: 2rem; color: var(--accent-blue); }
+    .hub-card h3 { font-size: 1.35rem; font-weight: 700; color: var(--text-main); }
+    .hub-card p { font-size: 0.9rem; color: var(--text-muted); flex-grow: 1; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 24px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    .field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+    .field label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 700; }
+    .field input, .field select {
+      background: rgba(30, 41, 59, 0.4);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 14px;
+      color: var(--text-main);
+      font-size: 0.92rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent-blue); background: rgba(30, 41, 59, 0.7); }
+
+    /* Performance Analytics */
+    .pnl-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .pnl-table th, .pnl-table td { padding: 14px 16px; border-bottom: 1px solid var(--border-card); font-size: 0.9rem; }
+    .pnl-table th { color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 0.72rem; }
+
+    .pnl-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .pnl-metric-box {
+      background: var(--bg-panel);
+      padding: 20px;
+      border-radius: 14px;
+      border: 1px solid var(--border-card);
+    }
+    .pnl-metric-lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .pnl-metric-val { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+    .pnl-metric-val.green { color: var(--accent-green); }
+    .pnl-metric-val.red { color: var(--accent-red); }
+
+    .terminal {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 16px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      height: 140px;
+      overflow-y: auto;
+      color: var(--accent-green);
+    }
+
+    /* Account Type Switching */
+    .switch-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+      background: rgba(30, 41, 59, 0.3);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border-card);
+    }
+    .switch-opt {
+      text-align: center;
+      padding: 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: bold;
+      transition: all 0.2s ease;
+      color: var(--text-muted);
+    }
+    .switch-opt.active {
+      background: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    /* DIGIT ANALYZER VISUALS */
+    .analyzer-layout {
+      margin-top: 14px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .analyzer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .analyzer-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: bold;
+    }
+    .analyzer-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 8px;
+    }
+    .digit-bar-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .digit-track {
+      width: 100%;
+      height: 70px;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 4px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .digit-fill {
+      width: 100%;
+      background: linear-gradient(to top, var(--accent-blue), var(--accent-purple));
+      border-radius: 2px;
+      transition: height 0.3s ease;
+      height: 0%;
+    }
+    .digit-lbl {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .digit-lbl.active {
+      color: var(--accent-blue);
+    }
+
+    .action-btn {
+      background: linear-gradient(135deg, var(--accent-blue), #0284c7);
+      color: #ffffff;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 28px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.25s ease;
+      text-align: center;
+    }
+
+    .action-btn.secondary {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border-card);
+      color: var(--text-main);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="screen-landing" class="app-screen active">
+    <section class="landing-hero">
+      <h1>Welcome to <span>Nexus Trader</span></h1>
+      <p>Automate structural strategies across the official Deriv platform via WebSocket connection.</p>
+      <div class="btn-group">
+        <button onclick="routeToScreen('signin')" class="action-btn">Sign In</button>
+        <button onclick="routeToScreen('signup')" class="action-btn secondary">Sign Up</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="screen-signin" class="app-screen auth-bg">
+    <div class="auth-card">
+      <h2>Sign In</h2>
+      <p class="subtitle">Secure session management</p>
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="log-email" placeholder="email@domain.com">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="log-pass" placeholder="••••••••">
+      </div>
+      <button class="action-btn" onclick="loginUser()" style="width: 100%;">Sign In</button>
+      <p class="switch-mode">No account? <a onclick="routeToScreen('signup')">Sign Up</a></p>
+      <a onclick="routeToScreen('landing')" class="back-link">← Return</a>
+    </div>
+  </div>
+
+  <div id="screen-signup" class="app-screen auth-bg">
+    <div class="auth-card">
+      <h2>Sign Up</h2>
+      <p class="subtitle">Build dynamic configuration</p>
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="John Doe">
+      </div>
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="reg-email" placeholder="email@domain.com">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="reg-pass" placeholder="••••••••">
+      </div>
+      <button class="action-btn" onclick="registerUser()" style="width: 100%;">Complete Account</button>
+      <p class="switch-mode">Already built? <a onclick="routeToScreen('signin')">Sign In</a></p>
+      <a onclick="routeToScreen('landing')" class="back-link">← Return</a>
+    </div>
+  </div>
+
+  <div id="screen-dashboard" class="app-screen">
+    <header class="dashboard-header">
+      <h1 onclick="routeToView('hub')">NEXUS<span>TRADER</span></h1>
+      <div style="display: flex; gap: 12px; align-items: center;">
+        <button class="nav-btn" onclick="routeToView('hub')">Dashboard Hub</button>
+        <button class="nav-btn" onclick="handleLogout()" style="color: var(--accent-red); border-color: rgba(251, 113, 133, 0.35);">Log out</button>
+      </div>
+    </header>
+
+    <div id="view-hub" class="dashboard-view active">
+      <div>
+        <h2 id="welcome-banner" style="font-size: 2rem; font-weight: 800;">Welcome back</h2>
+        <p style="color: var(--text-muted)">Manage automated strategy triggers on your Deriv Live or Demo account.</p>
+      </div>
+      <div class="hub-grid">
+        <div class="hub-card" onclick="routeToView('crylo')">
+          <div class="hub-icon">🤖</div>
+          <h3>Execution Workspace</h3>
+          <p>Complete Zuger strategy rules directly connected to Deriv's API token execution service.</p>
+          <button class="action-btn secondary" style="width: 100%; border-radius: 12px;">Launch Workspace</button>
+        </div>
+        <div class="hub-card" onclick="routeToView('ledger')">
+          <div class="hub-icon">💼</div>
+          <h3>Portfolio Ledger</h3>
+          <p>Check historical net profits and trade logs from active execution sessions.</p>
+          <button class="action-btn secondary" style="width: 100%; border-radius: 12px;">Review Ledger</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-crylo" class="dashboard-view">
+      <div style="margin-bottom: 28px;">
+        <h2 style="font-size: 1.65rem; font-weight: 800;">Execution Studio - Deriv API Workspace</h2>
+        <p style="color: var(--text-muted)">Test on Demo or switch to Real account when your configurations are solid.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 24px;">
+        <div class="card">
+          <div class="field">
+            <label>Account Target Mode</label>
+            <div class="switch-container">
+              <div class="switch-opt active" id="mode-demo" onclick="setAccountMode('demo')">Demo Mode</div>
+              <div class="switch-opt" id="mode-real" onclick="setAccountMode('real')">Real Account</div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 14px;">
+            <div class="field">
+              <label>Deriv API Token</label>
+              <input type="text" id="bot-api-token" placeholder="Paste token here">
+            </div>
+            <div class="field">
+              <label>App ID</label>
+              <input type="number" id="bot-app-id" value="1089" placeholder="1089">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Synthetic Symbol</label>
+            <select id="bot-symbol">
+              <option value="1HZ10V">Volatility 10 (1s) Index</option>
+              <option value="1HZ25V">Volatility 25 (1s) Index</option>
+              <option value="1HZ50V">Volatility 50 (1s) Index</option>
+              <option value="1HZ100V" selected>Volatility 100 (1s) Index</option>
+            </select>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+            <div class="field">
+              <label>Initial Stake ($)</label>
+              <input type="number" id="bot-stake" value="1.00" step="0.5">
+            </div>
+            <div class="field">
+              <label>Prediction Digit</label>
+              <input type="number" id="bot-prediction" value="1" min="0" max="9">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+            <div class="field">
+              <label>Take Profit ($)</label>
+              <input type="number" id="bot-tp" value="2.00" step="0.5">
+            </div>
+            <div class="field">
+              <label>Stop Loss ($)</label>
+              <input type="number" id="bot-sl" value="5.00" step="0.5">
+            </div>
+          </div>
+
+          <button class="action-btn" id="bot-btn-toggle" onclick="toggleCryloEngine()">Initialize Workspace</button>
+        </div>
+
+        <div class="card" style="justify-content: space-between;">
+          <div class="pnl-metrics-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 0;">
+            <div class="pnl-metric-box">
+              <div class="pnl-metric-lbl">Total Profit</div>
+              <div class="pnl-metric-val" id="bot-pnl">$0.00</div>
+            </div>
+            <div class="pnl-metric-box">
+              <div class="pnl-metric-lbl">Current Stake</div>
+              <div class="pnl-metric-val" id="bot-active-stake">$1.00</div>
+            </div>
+          </div>
+
+          <div style="margin-top: 12px; margin-bottom: 0;">
+            <div class="pnl-metric-lbl" style="margin-bottom:6px;">Live Event Log</div>
+            <div class="terminal" id="bot-log">
+              [Standby] Configure parameters and press Initialize to connect.
+            </div>
+          </div>
+
+          <div class="analyzer-layout">
+            <div class="analyzer-header">
+              <span class="analyzer-title">Frequency Visualization (Last 100 Ticks)</span>
+              <span id="active-digit-display" style="font-family: monospace; font-weight: bold; color: var(--accent-blue);">Digit: --</span>
+            </div>
+            <div class="analyzer-grid">
+              <div class="digit-bar-wrapper"><div class="digit-track"><div class="digit-fill" id="fill-0"></div></div><span class="digit-lbl" id="lbl-0">0</span></div>
+              <div class="digit-bar-wrapper"><div class="digit-track"><div class="digit-fill" id="fill-1"></div></div><span class="digit-lbl" id="lbl-1">1</span></div>
+              <div class="digit-bar-wrapper"><div class="digit-track"><div class="digit-fill" id="fill-2"></div></div><span class="digit-lbl" id="lbl-2">2</span></div>
+              <div class="digit-bar-wrapper"><div class="digit-track"><div class="digit-fill" id="fill-3"></div></div><span class="digit-lbl" id="lbl-3">3</span></div>
+              <div class="digit-bar-wrapper"><div class="digit-track"><div class="digit-fill" id="fill-4"></div></div><span class="digit-lbl" id="lbl-4">4</span></div>
+              <div class="digit-bar-wrapper"><div class="digit-track"><div class="digit-fill" id="fill-5"></div></div><span class="digit-lbl" id="lbl-5">5</span></div>
+              <div class="digit-bar-wrapper"><div class="digit-track"><div class="digit-fill" id="fill-6"></div></div><span class="digit-lbl" id="lbl-6">6</span></div>
+              <div class="digit-bar-wrapper"><div class="digit-track"><div class="digit-fill" id="fill-7"></div></div><span class="digit-lbl" id="lbl-7">7</span></div>
+              <div class="digit-bar-wrapper"><div class="digit-track"><div class="digit-fill" id="fill-8"></div></div><span class="digit-lbl" id="lbl-8">8</span></div>
+              <div class="digit-bar-wrapper"><div class="digit-track"><div class="digit-fill" id="fill-9"></div></div><span class="digit-lbl" id="lbl-9">9</span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div id="view-ledger" class="dashboard-view">
+      <div style="margin-bottom: 28px;">
+        <h2 style="font-size: 1.65rem; font-weight: 800;">Activity Summary Ledger</h2>
+        <p style="color: var(--text-muted)">Historical breakdown of previous trade execution loops.</p>
+      </div>
+
+      <div class="pnl-metrics-grid">
+        <div class="pnl-metric-box">
+          <div class="pnl-metric-lbl">Net Position</div>
+          <div class="pnl-metric-val" id="pnl-net">+$0.00</div>
+        </div>
+        <div class="pnl-metric-box">
+          <div class="pnl-metric-lbl">Wins</div>
+          <div class="pnl-metric-val green" id="pnl-wins">0</div>
+        </div>
+        <div class="pnl-metric-box">
+          <div class="pnl-metric-lbl">Losses</div>
+          <div class="pnl-metric-val red" id="pnl-losses">0</div>
+        </div>
+      </div>
+
+      <div class="card" style="overflow-x: auto;">
+        <table class="pnl-table">
+          <thead>
+            <tr>
+              <th>Date Period</th>
+              <th>Index Target</th>
+              <th>Trades Exchanged</th>
+              <th>Net Outcome</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = JSON.parse(localStorage.getItem('active_user')) || null;
+    let completeHistory = JSON.parse(localStorage.getItem('pnl_database')) || [];
+
+    let wsCrylo = null;
+    let currentAccountMode = "demo";
+
+    let botRunningState = false;
+    let isAuthorized = false;
+    let inTradeExecution = false;
+
+    // Tick Analytics Cache
+    let recentDigitsList = [];
+    const ANALYZER_CAPACITY = 100;
+
+    // Strategy Rules Variables
+    let botTotalProfit = 0.0;
+    let botInitialStake = 1.0;
+    let botActiveStake = 1.0;
+    let botTakeProfit = 2.0;
+    let botStopLoss = 5.0;
+    let botPrediction = 1;
+    let lastDigit = null;
+
+    function routeToScreen(scr) {
+      document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(`screen-${scr}`).classList.add('active');
+    }
+
+    function routeToView(viewId) {
+      if (!currentUser) {
+        routeToScreen('landing');
+        return;
+      }
+      document.querySelectorAll('.dashboard-view').forEach(v => v.classList.remove('active'));
+      if (wsCrylo && viewId !== 'crylo') {
+        wsCrylo.close();
+        botRunningState = false;
+      }
+
+      if (viewId === 'hub') {
+        document.getElementById('welcome-banner').innerText = `Welcome back, ${currentUser.name || 'Trader'}`;
+        document.getElementById('view-hub').classList.add('active');
+      } else if (viewId === 'crylo') {
+        document.getElementById('view-crylo').classList.add('active');
+        initCryloWorkspace();
+      } else if (viewId === 'ledger') {
+        document.getElementById('view-ledger').classList.add('active');
+        buildLedgerPortfolio();
+      }
+    }
+
+    function loginUser() {
+      const email = document.getElementById('log-email').value.trim();
+      const pass = document.getElementById('log-pass').value.trim();
+      if (!email || !pass) { alert("Enter login details."); return; }
+      
+      const users = JSON.parse(localStorage.getItem('users_database')) || [];
+      const userObj = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.pass === pass);
+      if (userObj) {
+        currentUser = userObj;
+        localStorage.setItem('active_user', JSON.stringify(userObj));
+        routeToScreen('dashboard');
+        routeToView('hub');
+      } else {
+        alert("Invalid credentials.");
+      }
+    }
+
+    function registerUser() {
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const pass = document.getElementById('reg-pass').value.trim();
+      if (!name || !email || !pass) { alert("Enter registration details."); return; }
+
+      let users = JSON.parse(localStorage.getItem('users_database')) || [];
+      if (users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
+        alert("User exists."); return;
+      }
+
+      const createdUser = { name, email, pass };
+      users.push(createdUser);
+      localStorage.setItem('users_database', JSON.stringify(users));
+
+      currentUser = createdUser;
+      localStorage.setItem('active_user', JSON.stringify(createdUser));
+      routeToScreen('dashboard');
+      routeToView('hub');
+    }
+
+    function handleLogout() {
+      if (wsCrylo) wsCrylo.close();
+      botRunningState = false;
+      currentUser = null;
+      localStorage.removeItem('active_user');
+      routeToScreen('landing');
+    }
+
+    function setAccountMode(mode) {
+      currentAccountMode = mode;
+      document.getElementById('mode-demo').classList.toggle('active', mode === 'demo');
+      document.getElementById('mode-real').classList.toggle('active', mode === 'real');
+      
+      if (mode === 'demo') {
+        document.getElementById('bot-app-id').value = "1089";
+      }
+      logToBotConsole(`Targeting account category: ${mode.toUpperCase()}`);
+    }
+
+    function initCryloWorkspace() {
+      botTotalProfit = 0.0;
+      botRunningState = false;
+      inTradeExecution = false;
+      isAuthorized = false;
+      recentDigitsList = [];
+
+      document.getElementById('bot-btn-toggle').innerText = "Initialize Workspace";
+      document.getElementById('bot-btn-toggle').className = "action-btn";
+      document.getElementById('bot-pnl').innerText = "$0.00";
+      document.getElementById('bot-pnl').className = "pnl-metric-val";
+
+      botInitialStake = parseFloat(document.getElementById('bot-stake').value) || 1.0;
+      botActiveStake = botInitialStake;
+      document.getElementById('bot-active-stake').innerText = `$${botActiveStake.toFixed(2)}`;
+
+      resetAnalyzerVisuals();
+    }
+
+    function toggleCryloEngine() {
+      const tokenVal = document.getElementById('bot-api-token').value.trim();
+      if (!tokenVal) {
+        alert("Enter your API Token to proceed.");
+        return;
+      }
+
+      if (!botRunningState) {
+        botInitialStake = parseFloat(document.getElementById('bot-stake').value) || 1.0;
+        botActiveStake = botInitialStake;
+        botTakeProfit = parseFloat(document.getElementById('bot-tp').value) || 2.0;
+        botStopLoss = parseFloat(document.getElementById('bot-sl').value) || 5.0;
+        botPrediction = parseInt(document.getElementById('bot-prediction').value) || 1;
+
+        botTotalProfit = 0;
+        document.getElementById('bot-pnl').innerText = `$0.00`;
+        document.getElementById('bot-active-stake').innerText = `$${botActiveStake.toFixed(2)}`;
+
+        connectAndAuthenticate(tokenVal);
+      } else {
+        stopCryloEngine("Operational sequence stopped manually.");
+      }
+    }
+
+    function stopCryloEngine(msg) {
+      botRunningState = false;
+      if (wsCrylo) wsCrylo.close();
+      const btn = document.getElementById('bot-btn-toggle');
+      btn.innerText = "Initialize Workspace";
+      btn.className = "action-btn";
+      logToBotConsole(msg);
+    }
+
+    function connectAndAuthenticate(token) {
+      const appId = document.getElementById('bot-app-id').value.trim() || "1089";
+      logToBotConsole(`Connecting to Deriv Socket via App ID ${appId}...`);
+      
+      if (wsCrylo) wsCrylo.close();
+
+      const endpointUrl = `wss://ws.derivws.com/websockets/v3?app_id=${appId}`;
+      wsCrylo = new WebSocket(endpointUrl);
+
+      wsCrylo.onopen = () => {
+        logToBotConsole("Channel established. Verifying token permissions...");
+        wsCrylo.send(JSON.stringify({ "authorize": token }));
+      };
+
+      wsCrylo.onmessage = (event) => {
+        const raw = JSON.parse(event.data);
+
+        if (raw.error && raw.msg_type === "authorize") {
+          logToBotConsole(`API AUTH ERROR: ${raw.error.message}`, 'red');
+          logToBotConsole(`TIP: Check that your custom App ID matches your selected account type.`, 'red');
+          stopCryloEngine("Verification failed.");
+          return;
+        }
+
+        if (raw.msg_type === "authorize" && raw.authorize) {
+          isAuthorized = true;
+          botRunningState = true;
+          document.getElementById('bot-btn-toggle').innerText = "Halt Engine";
+          document.getElementById('bot-btn-toggle').className = "action-btn secondary";
+          
+          const bal = raw.authorize.balance;
+          const currency = raw.authorize.currency || "USD";
+          logToBotConsole(`Successfully Authorized! Available: ${bal} ${currency}`, 'green');
+
+          const activeSymbol = document.getElementById('bot-symbol').value;
+          wsCrylo.send(JSON.stringify({
+            ticks: activeSymbol,
+            subscribe: 1
+          }));
+          logToBotConsole(`Connected to ticks feed: ${activeSymbol}`);
+        }
+
+        if (raw.msg_type === "tick" && raw.tick) {
+          const tickVal = raw.tick.quote;
+          const strVal = tickVal.toString();
+          lastDigit = parseInt(strVal.charAt(strVal.length - 1));
+
+          recentDigitsList.push(lastDigit);
+          if (recentDigitsList.length > ANALYZER_CAPACITY) recentDigitsList.shift();
+          refreshAnalyzerDashboard(lastDigit);
+
+          if (botRunningState && !inTradeExecution) {
+            evaluateBeforePurchaseRules();
+          }
+        }
+
+        if (raw.msg_type === "buy") {
+          if (raw.error) {
+            logToBotConsole(`Purchase failed: ${raw.error.message}`, 'red');
+            inTradeExecution = false;
+          } else {
+            logToBotConsole(`Buy order approved! Tracking contract performance.`, 'green');
+            wsCrylo.send(JSON.stringify({
+              proposal_open_contract: 1,
+              contract_id: raw.buy.contract_id,
+              subscribe: 1
+            }));
+          }
+        }
+
+        if (raw.msg_type === "proposal_open_contract" && raw.proposal_open_contract) {
+          const poc = raw.proposal_open_contract;
+          if (poc.is_sold) {
+            const won = poc.status === "won";
+            const outcomeProfit = parseFloat(poc.profit.toFixed(2));
+            
+            processAfterPurchaseRules(won, outcomeProfit);
+            wsCrylo.send(JSON.stringify({ forget: poc.id }));
+          }
+        }
+      };
+
+      wsCrylo.onerror = (err) => {
+        logToBotConsole(`WebSocket connection issue.`, 'red');
+        stopCryloEngine("Workspace halted.");
+      };
+    }
+
+    function evaluateBeforePurchaseRules() {
+      // The before_purchase block executes DIGITOVER once the tick comes through
+      inTradeExecution = true;
+      logToBotConsole(`Executing DIGITOVER position for barrier ${botPrediction}...`);
+
+      const activeSymbol = document.getElementById('bot-symbol').value;
+      const tradePayload = {
+        "buy": 1,
+        "price": botActiveStake,
+        "parameters": {
+          "amount": botActiveStake,
+          "basis": "stake",
+          "contract_type": "DIGITOVER",
+          "currency": "USD",
+          "duration": 3,
+          "duration_unit": "t",
+          "symbol": activeSymbol,
+          "barrier": botPrediction.toString()
+        }
+      };
+
+      wsCrylo.send(JSON.stringify(tradePayload));
+    }
+
+    function processAfterPurchaseRules(isWin, profitAmt) {
+      if (isWin) {
+        botTotalProfit += profitAmt;
+        botActiveStake = botInitialStake; 
+        logToBotConsole(`Position Won: +$${profitAmt.toFixed(2)}`, 'green');
+      } else {
+        botTotalProfit += profitAmt;
+        botActiveStake = parseFloat((botActiveStake * 2).toFixed(2)); 
+        logToBotConsole(`Position Lost: -$${Math.abs(profitAmt).toFixed(2)}`, 'red');
+      }
+
+      savePerformanceMetric(profitAmt);
+
+      const pnlElement = document.getElementById('bot-pnl');
+      pnlElement.innerText = `${botTotalProfit >= 0 ? '+' : ''}$${botTotalProfit.toFixed(2)}`;
+      pnlElement.className = `pnl-metric-val ${botTotalProfit >= 0 ? 'green' : 'red'}`;
+      document.getElementById('bot-active-stake').innerText = `$${botActiveStake.toFixed(2)}`;
+
+      inTradeExecution = false;
+
+      if (botTotalProfit >= botTakeProfit) {
+        stopCryloEngine(`Take profit reached! Session complete: +$${botTotalProfit.toFixed(2)}`);
+      } else if (botTotalProfit <= -botStopLoss) {
+        stopCryloEngine(`Stop loss triggered at: -$${Math.abs(botTotalProfit).toFixed(2)}`);
+      }
+    }
+
+    function savePerformanceMetric(netSessionPnl) {
+      const dateStr = new Date().toISOString().split('T')[0];
+      const curSym = document.getElementById('bot-symbol').value;
+
+      let matchIdx = completeHistory.findIndex(row => row.date === dateStr);
+      if (matchIdx !== -1) {
+        completeHistory[matchIdx].net += parseFloat(netSessionPnl);
+        completeHistory[matchIdx].trades += 1;
+      } else {
+        completeHistory.push({
+          date: dateStr,
+          symbol: curSym,
+          trades: 1,
+          net: parseFloat(netSessionPnl)
+        });
+      }
+
+      if (completeHistory.length > 30) completeHistory.shift();
+      localStorage.setItem('pnl_database', JSON.stringify(completeHistory));
+    }
+
+    function refreshAnalyzerDashboard(currentDigit) {
+      document.getElementById('active-digit-display').innerText = `Digit: ${currentDigit}`;
+
+      const counts = Array(10).fill(0);
+      recentDigitsList.forEach(d => { if (d >= 0 && d <= 9) counts[d]++; });
+
+      const maxCount = Math.max(...counts, 1);
+
+      for (let i = 0; i <= 9; i++) {
+        const fillBar = document.getElementById(`fill-${i}`);
+        const labelBar = document.getElementById(`lbl-${i}`);
+
+        const heightPercent = (counts[i] / maxCount) * 100;
+        fillBar.style.height = `${heightPercent}%`;
+
+        if (i === currentDigit) {
+          labelBar.className = "digit-lbl active";
+        } else {
+          labelBar.className = "digit-lbl";
+        }
+      }
+    }
+
+    function resetAnalyzerVisuals() {
+      document.getElementById('active-digit-display').innerText = "Digit: --";
+      for (let i = 0; i <= 9; i++) {
+        document.getElementById(`fill-${i}`).style.height = "0%";
+        document.getElementById(`lbl-${i}`).className = "digit-lbl";
+      }
+    }
+
+    function logToBotConsole(msg, colClass = '') {
+      const element = document.getElementById('bot-log');
+      const item = document.createElement('div');
+      item.style.marginBottom = "4px";
+      if (colClass === 'red') item.style.color = "var(--accent-red)";
+      if (colClass === 'green') item.style.color = "var(--accent-green)";
+      item.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      element.appendChild(item);
+      element.scrollTop = element.scrollHeight;
+    }
+
+    function buildLedgerPortfolio() {
+      const tableRows = document.getElementById('ledger-rows');
+      tableRows.innerHTML = '';
+
+      let totalPnl = 0, winningDays = 0, losingDays = 0;
+
+      [...completeHistory].reverse().forEach(row => {
+        totalPnl += row.net;
+        if (row.net >= 0) winningDays++; else losingDays++;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="font-weight: 500;">${row.date}</td>
+          <td>${row.symbol}</td>
+          <td>${row.trades} trades</td>
+          <td class="${row.net >= 0 ? 'green' : 'red'}" style="font-weight: 800;">
+            ${row.net >= 0 ? '+' : ''}$${row.net.toFixed(2)}
+          </td>
+        `;
+        tableRows.appendChild(tr);
+      });
+
+      const netElement = document.getElementById('pnl-net');
+      netElement.innerText = `${totalPnl >= 0 ? '+' : ''}$${totalPnl.toFixed(2)}`;
+      netElement.className = `pnl-metric-val ${totalPnl >= 0 ? 'green' : 'red'}`;
+
+      document.getElementById('pnl-wins').innerText = winningDays;
+      document.getElementById('pnl-losses').innerText = losingDays;
+    }
+
+    window.onload = () => {
+      if (currentUser) {
+        routeToScreen('dashboard');
+        routeToView('hub');
+      } else {
+        routeToScreen('landing');
+      }
+    };
+  </script>
+</body>
+</html>
