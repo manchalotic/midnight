@@ -520,7 +520,7 @@
             </div>
             <div class="field">
               <label>App ID</label>
-              <input type="text" id="bot-app-id" value="33amOWCWMQDnfQ2QWfujB" placeholder="33amOWCWMQDnfQ2QWfujB">
+              <input type="text" id="bot-app-id" placeholder="Ex: 33amOWCWMQDnfQ2QWfujB">
             </div>
           </div>
 
@@ -644,6 +644,7 @@
 
     let wsCrylo = null;
     let currentAccountMode = "demo";
+    let pingInterval = null;
 
     let botRunningState = false;
     let isAuthorized = false;
@@ -674,8 +675,7 @@
       }
       document.querySelectorAll('.dashboard-view').forEach(v => v.classList.remove('active'));
       if (wsCrylo && viewId !== 'crylo') {
-        wsCrylo.close();
-        botRunningState = false;
+        stopCryloEngine("Exited workspace.");
       }
 
       if (viewId === 'hub') {
@@ -740,9 +740,7 @@
       currentAccountMode = mode;
       document.getElementById('mode-demo').classList.toggle('active', mode === 'demo');
       document.getElementById('mode-real').classList.toggle('active', mode === 'real');
-      
-      document.getElementById('bot-app-id').value = "33amOWCWMQDnfQ2QWfujB";
-      logToBotConsole(`Targeting account category: ${mode.toUpperCase()}`);
+      logToBotConsole(`Switched category target: ${mode.toUpperCase()}`);
     }
 
     function initCryloWorkspace() {
@@ -766,8 +764,10 @@
 
     function toggleCryloEngine() {
       const tokenVal = document.getElementById('bot-api-token').value.trim();
-      if (!tokenVal) {
-        alert("Enter your API Token to proceed.");
+      const appIdVal = document.getElementById('bot-app-id').value.trim();
+
+      if (!tokenVal || !appIdVal) {
+        alert("Ensure you enter both the Token and App ID to proceed.");
         return;
       }
 
@@ -782,7 +782,7 @@
         document.getElementById('bot-pnl').innerText = `$0.00`;
         document.getElementById('bot-active-stake').innerText = `$${botActiveStake.toFixed(2)}`;
 
-        connectAndAuthenticate(tokenVal);
+        connectAndAuthenticate(tokenVal, appIdVal);
       } else {
         stopCryloEngine("Operational sequence stopped manually.");
       }
@@ -790,16 +790,25 @@
 
     function stopCryloEngine(msg) {
       botRunningState = false;
-      if (wsCrylo) wsCrylo.close();
+      isAuthorized = false;
+
+      if (pingInterval) {
+        clearInterval(pingInterval);
+        pingInterval = null;
+      }
+      if (wsCrylo) {
+        wsCrylo.close();
+        wsCrylo = null;
+      }
+
       const btn = document.getElementById('bot-btn-toggle');
       btn.innerText = "Initialize Workspace";
       btn.className = "action-btn";
       logToBotConsole(msg);
     }
 
-    function connectAndAuthenticate(token) {
-      const appId = document.getElementById('bot-app-id').value.trim() || "33amOWCWMQDnfQ2QWfujB";
-      logToBotConsole(`Connecting to Deriv Socket via App ID ${appId}...`);
+    function connectAndAuthenticate(token, appId) {
+      logToBotConsole(`Establishing handshake with App ID ${appId}...`);
       
       if (wsCrylo) wsCrylo.close();
 
@@ -807,17 +816,31 @@
       wsCrylo = new WebSocket(endpointUrl);
 
       wsCrylo.onopen = () => {
-        logToBotConsole("Channel established. Verifying token permissions...");
+        logToBotConsole("Channel established. Sending authorization handshake...");
         wsCrylo.send(JSON.stringify({ "authorize": token }));
+
+        // Send a ping every 30 seconds to prevent connection drops
+        pingInterval = setInterval(() => {
+          if (wsCrylo && wsCrylo.readyState === WebSocket.OPEN) {
+            wsCrylo.send(JSON.stringify({ "ping": 1 }));
+          }
+        }, 30000);
       };
 
       wsCrylo.onmessage = (event) => {
         const raw = JSON.parse(event.data);
 
-        if (raw.error && raw.msg_type === "authorize") {
-          logToBotConsole(`API AUTH ERROR: ${raw.error.message}`, 'red');
-          logToBotConsole(`TIP: Check that your custom App ID matches your selected account type.`, 'red');
-          stopCryloEngine("Verification failed.");
+        // Ignore regular ping responses
+        if (raw.msg_type === "ping") return;
+
+        if (raw.error) {
+          if (raw.msg_type === "authorize") {
+            logToBotConsole(`API AUTH ERROR: ${raw.error.message}`, 'red');
+            stopCryloEngine("Verification failed.");
+          } else {
+            logToBotConsole(`Execution error: ${raw.error.message}`, 'red');
+            inTradeExecution = false;
+          }
           return;
         }
 
@@ -829,7 +852,7 @@
           
           const bal = raw.authorize.balance;
           const currency = raw.authorize.currency || "USD";
-          logToBotConsole(`Successfully Authorized! Available: ${bal} ${currency}`, 'green');
+          logToBotConsole(`Successfully Authorized! Available balance: ${bal} ${currency}`, 'green');
 
           const activeSymbol = document.getElementById('bot-symbol').value;
           wsCrylo.send(JSON.stringify({
@@ -848,23 +871,18 @@
           if (recentDigitsList.length > ANALYZER_CAPACITY) recentDigitsList.shift();
           refreshAnalyzerDashboard(lastDigit);
 
-          if (botRunningState && !inTradeExecution) {
+          if (botRunningState && isAuthorized && !inTradeExecution) {
             evaluateBeforePurchaseRules();
           }
         }
 
         if (raw.msg_type === "buy") {
-          if (raw.error) {
-            logToBotConsole(`Purchase failed: ${raw.error.message}`, 'red');
-            inTradeExecution = false;
-          } else {
-            logToBotConsole(`Buy order approved! Tracking contract performance.`, 'green');
-            wsCrylo.send(JSON.stringify({
-              proposal_open_contract: 1,
-              contract_id: raw.buy.contract_id,
-              subscribe: 1
-            }));
-          }
+          logToBotConsole(`Buy order approved. Tracking contract metrics.`, 'green');
+          wsCrylo.send(JSON.stringify({
+            proposal_open_contract: 1,
+            contract_id: raw.buy.contract_id,
+            subscribe: 1
+          }));
         }
 
         if (raw.msg_type === "proposal_open_contract" && raw.proposal_open_contract) {
@@ -880,8 +898,14 @@
       };
 
       wsCrylo.onerror = (err) => {
-        logToBotConsole(`WebSocket connection issue.`, 'red');
-        stopCryloEngine("Workspace halted.");
+        logToBotConsole(`WebSocket connection issue. Check App ID/Domain registration.`, 'red');
+        stopCryloEngine("Connection aborted.");
+      };
+
+      wsCrylo.onclose = () => {
+        if (botRunningState) {
+          stopCryloEngine("Workspace closed unexpectedly.");
+        }
       };
     }
 
@@ -905,7 +929,12 @@
         }
       };
 
-      wsCrylo.send(JSON.stringify(tradePayload));
+      if (wsCrylo && wsCrylo.readyState === WebSocket.OPEN) {
+        wsCrylo.send(JSON.stringify(tradePayload));
+      } else {
+        logToBotConsole("Order aborted: Connection offline.", "red");
+        inTradeExecution = false;
+      }
     }
 
     function processAfterPurchaseRules(isWin, profitAmt) {
